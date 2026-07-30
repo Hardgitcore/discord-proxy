@@ -1,14 +1,11 @@
 module.exports = async (req, res) => {
-  if (req.method !== 'POST') {
+  if (req.method !== 'POST' && req.method !== 'GET') {
     return res.status(405).json({ error: 'Method Not Allowed' });
   }
 
-  const { username, userId } = req.body || {};
-  const webhookUrl = process.env.DISCORD_WEBHOOK_URL;
-
   let globalCount = "1";
 
-  // Persistent global execution counter across all players worldwide
+  // Increment and fetch the persistent global execution counter
   try {
     const countRes = await fetch('https://api.counterapi.dev/v1/yamyum_parkour_pandemic_v1/executions/up');
     const countData = await countRes.json();
@@ -19,30 +16,6 @@ module.exports = async (req, res) => {
     console.error("Counter API Error:", e);
   }
 
-  if (webhookUrl) {
-    try {
-      await fetch(webhookUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          embeds: [
-            {
-              title: "🚀 Parkour Pandemic Executed!",
-              color: 5793266,
-              fields: [
-                { name: "Player Name", value: String(username || "Unknown"), inline: true },
-                { name: "User ID", value: String(userId || "Unknown"), inline: true },
-                { name: "Global Run #", value: globalCount, inline: true }
-              ],
-              timestamp: new Date().toISOString(),
-              footer: { text: "Parkour Pandemic • YamYum Edit" }
-            }
-          ]
-        })
-      });
-    } catch (err) {}
-  }
-
-  // Returns exact global count back to Roblox Lua
+  // Returns the global count back to your application
   return res.status(200).json({ success: true, globalExecutions: globalCount });
 };
